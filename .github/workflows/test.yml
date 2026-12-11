@@ -1,0 +1,39 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.7
+
+      - name: Terraform format
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init
+        env:
+          TF_TOKEN_clefsure_scalr_io: ${{ secrets.SCALR_TOKEN }}
+        run: |
+          if [ -z "$TF_TOKEN_clefsure_scalr_io" ]; then
+            echo "SCALR_TOKEN secret is empty. Set it to a token that can read modules from clefsure.scalr.io."
+            exit 1
+          fi
+          terraform init -backend=false
+
+      - name: Terraform validate
+        run: terraform validate
